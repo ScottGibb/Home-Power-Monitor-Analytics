@@ -1,0 +1,10 @@
+[package]
+name = "home_power_monitor_analytics"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+commitment-issues = { git = "https://github.com/dysonltd/commitment-issues", version = "0.2.0" }
+
+[build-dependencies]
+commitment-issues = { git = "https://github.com/dysonltd/commitment-issues", version = "0.2.0" }
