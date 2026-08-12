@@ -44,7 +44,6 @@
 
         devShells.default = pkgs.mkShell {
           buildInputs = with pkgs; [
-            (rust-bin.fromRustupToolchainFile (self + "/rust-toolchain.toml"))
             pkg-config
             openssl.dev
             libusb1.dev
