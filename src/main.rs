@@ -2,9 +2,7 @@ use home_power_monitor_analytics::{
     database::{self, initialise_database},
     http,
     http::run_http_endpoint,
-    init_tracing, load_env,
-    models::Device,
-    print_metadata,
+    init_tracing, load_env, print_metadata,
 };
 use tracing::{info, warn};
 

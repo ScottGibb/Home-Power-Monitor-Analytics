@@ -14,7 +14,7 @@ pub async fn version() -> Json<VersionResponse> {
     })
 }
 
-pub async fn get_all_devices(
+pub async fn all_devices(
     Extension(pool): Extension<DataBaseClient>,
 ) -> Result<Json<Vec<Device>>, (axum::http::StatusCode, String)> {
     let devices = sqlx::query_file_as!(Device, "./src/queries/get_devices.sql")
