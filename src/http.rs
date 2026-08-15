@@ -1,9 +1,13 @@
-use axum::{Router, routing::get};
+use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::get};
+use serde_json::json;
 use tower_http::{add_extension::AddExtensionLayer, trace::TraceLayer};
 
 use crate::{
     database::DataBaseClient,
-    http::{gets::version, types::HttpConfig},
+    http::{
+        gets::{get_all_devices, version},
+        types::HttpConfig,
+    },
 };
 mod gets;
 pub mod types;
@@ -17,8 +21,17 @@ pub fn get_http_config() -> HttpConfig {
 fn app_router(pool: DataBaseClient) -> Router {
     Router::new()
         .route("/version", get(version))
+        .route("/devices", get(get_all_devices))
+        .fallback(not_found)
         .layer(AddExtensionLayer::new(pool))
         .layer(TraceLayer::new_for_http())
+}
+
+async fn not_found() -> impl IntoResponse {
+    (
+        StatusCode::NOT_FOUND,
+        Json(json!({"error":"Route not found"})),
+    )
 }
 
 pub async fn run_http_endpoint(

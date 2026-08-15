@@ -8,7 +8,7 @@ pub struct HttpConfig {
     pub port: u16,
 }
 
-#[derive(Debug, Serialize, Derserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct VersionResponse {
     pub schema_version: u8,
     pub compile_time: &'static str,
