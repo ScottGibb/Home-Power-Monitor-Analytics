@@ -8,10 +8,10 @@ use tracing::{info, warn};
 
 #[tokio::main]
 async fn main() {
-    print_metadata();
-    init_tracing();
-    info!("Loading environment variables from .env file");
     load_env();
+    init_tracing();
+    print_metadata();
+    info!("Loading environment variables from .env file");
     let pool = initialise_database(database::get_database_config())
         .await
         .expect("This should not fail");

@@ -1,4 +1,4 @@
-use axum::{Extension, Json};
+use axum::{Extension, Json, extract::Path, http::StatusCode};
 
 use super::types::VersionResponse;
 use crate::{database::DataBaseClient, metadata, models::Device};
@@ -22,10 +22,33 @@ pub async fn all_devices(
         .await
         .map_err(|e| {
             (
-                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                StatusCode::INTERNAL_SERVER_ERROR,
                 format!("Database query failed: {}", e),
             )
         })?;
 
     Ok(Json(devices))
+}
+
+pub async fn device(
+    Path(id): Path<i64>,
+    Extension(pool): Extension<DataBaseClient>,
+) -> Result<Json<Device>, (StatusCode, String)> {
+    let device = sqlx::query_file_as!(Device, "./src/queries/get_device_by_id.sql", id)
+        .fetch_optional(&pool)
+        .await
+        .map_err(|error| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("Database query failed: {error}"),
+            )
+        })?
+        .ok_or_else(|| {
+            (
+                StatusCode::NOT_FOUND,
+                format!("Device with ID {id} was not found"),
+            )
+        })?;
+
+    Ok(Json(device))
 }
