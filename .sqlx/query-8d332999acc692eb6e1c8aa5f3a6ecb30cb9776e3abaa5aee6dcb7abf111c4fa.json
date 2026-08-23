@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT\n    EXISTS(\n        SELECT\n            1\n        FROM\n            devices\n        WHERE\n            id = $1\n    ) AS \"device_exists!\",\n    COALESCE(SUM(es.energy_wh), 0.0) :: real AS \"energy_wh!\",\n    COUNT(*) :: bigint AS \"sample_count!\",\n    MIN(start_reading.measured_at) AS coverage_start,\n    MAX(end_reading.measured_at) AS coverage_end,\n    COALESCE(MAX(es.duration_seconds), 0.0) :: double precision AS \"largest_gap_seconds!\",\n    COALESCE(BOOL_OR(es.duration_seconds > $4), FALSE) AS \"has_excessive_gap!\"\nFROM\n    energy_samples AS es\n    JOIN raw_readings AS start_reading ON start_reading.id = es.start_raw_reading_id\n    JOIN raw_readings AS end_reading ON end_reading.id = es.end_raw_reading_id\nWHERE\n    es.device_id = $1\n    AND end_reading.measured_at > $2\n    AND start_reading.measured_at < $3;\n",
+  "query": "SELECT\n    EXISTS(\n        SELECT\n            1\n        FROM\n            devices\n        WHERE\n            id = $1\n    ) AS \"device_exists!\",\n    COALESCE(SUM(es.energy_wh), 0.0) :: real AS \"energy_wh!\",\n    COUNT(*) :: bigint AS \"sample_count!\",\n    MIN(start_reading.measured_at) AS coverage_start,\n    MAX(end_reading.measured_at) AS coverage_end,\n    COALESCE(MAX(es.duration_seconds), 0.0) :: double precision AS \"largest_gap_seconds!\",\n    COALESCE(BOOL_OR(es.duration_seconds > $4), FALSE) AS \"has_excessive_gap!\"\nFROM\n    energy_samples AS es\n    JOIN raw_readings AS start_reading ON start_reading.id = es.start_raw_reading_id\n    JOIN raw_readings AS end_reading ON end_reading.id = es.end_raw_reading_id\nWHERE\n    es.device_id = $1\n    AND end_reading.measured_at > $2\n    AND start_reading.measured_at < $3;",
   "describe": {
     "columns": [
       {
@@ -64,5 +64,5 @@
       null
     ]
   },
-  "hash": "2a63bbecae3539e1821ebaf387b55a8842846b40598d59d4bef7653d92281e18"
+  "hash": "8d332999acc692eb6e1c8aa5f3a6ecb30cb9776e3abaa5aee6dcb7abf111c4fa"
 }
