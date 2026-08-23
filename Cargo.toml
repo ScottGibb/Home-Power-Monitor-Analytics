@@ -15,6 +15,7 @@ sqlx = { version = "0.9", features = [
 ] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+serde_with = "3"
 chrono = { version = "0.4", features = ["serde"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
@@ -27,12 +28,10 @@ tower-http = { version = "0.7", features = [
     "timeout",
     "add-extension",
 ] }
-uom = "0.38"
 envy = "0.4"
 
 [build-dependencies]
 commitment-issues = { git = "https://github.com/dysonltd/commitment-issues", version = "0.2" }
 
 [dev-dependencies]
-reqwest = { version = "0.13.4", features = ["json"] }
-# reqwest = { version = "0.13", default-features = false, features = ["json"] }
+reqwest = { version = "0.13", features = ["json"] }

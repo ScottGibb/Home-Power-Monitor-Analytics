@@ -1,7 +1,16 @@
-use axum::{Extension, Json, extract::Path, http::StatusCode};
+use axum::{
+    Extension, Json,
+    extract::{Path, Query},
+    http::StatusCode,
+};
 
-use super::types::VersionResponse;
-use crate::{database::DataBaseClient, metadata, models::Device};
+use super::types::{EnergyQueryResult, VersionResponse};
+use crate::{
+    database::DataBaseClient,
+    http::types::{EnergyPeriodQuery, EnergyResponse},
+    metadata,
+    models::Device,
+};
 
 pub async fn version() -> Json<VersionResponse> {
     Json(VersionResponse {
@@ -51,4 +60,37 @@ pub async fn device(
         })?;
 
     Ok(Json(device))
+}
+
+pub async fn energy_for_period(
+    Path(device_id): Path<i64>,
+    Query(period): Query<EnergyPeriodQuery>,
+    Extension(pool): Extension<DataBaseClient>,
+) -> Result<Json<EnergyResponse>, (StatusCode, String)> {
+    period.validate()?;
+
+    let max_gap_seconds = period.max_gap_seconds.as_secs_f64();
+
+    let result = sqlx::query_file_as!(
+        EnergyQueryResult,
+        "./src/queries/get_energy_by_time_frame.sql",
+        device_id,
+        period.start_time,
+        period.end_time,
+        max_gap_seconds,
+    )
+    .fetch_one(&pool)
+    .await
+    .map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Database query failed: {error}"),
+        )
+    })?;
+
+    result.validate(&period)?;
+
+    Ok(Json(EnergyResponse {
+        energy_wh: result.energy_wh,
+    }))
 }
