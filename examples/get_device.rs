@@ -9,7 +9,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let device_id = 1;
 
     let url = format!(
-        "http://{}:{}/device/{}",
+        "http://{}:{}/devices/{}",
         config.bind_address, config.port, device_id
     );
     let response = client.get(&url).send().await?.error_for_status()?;

@@ -16,7 +16,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let max_gap_seconds = 5;
 
     let url = format!(
-        "http://{}:{}/device/{}/energy?start_time={}&end_time={}&max_gap_seconds={}",
+        "http://{}:{}/devices/{}/energy?start_time={}&end_time={}&max_gap_seconds={}",
         config.bind_address, config.port, device_id, start_time, end_time, max_gap_seconds,
     );
 
