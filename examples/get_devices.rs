@@ -1,8 +1,9 @@
-use home_power_monitor_analytics::{http, models::Device};
+use home_power_monitor_analytics::{http, load_env, models::Device};
 use reqwest::Client;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    load_env();
     let client = Client::new();
 
     let config = http::get_http_config();
