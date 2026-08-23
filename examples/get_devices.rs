@@ -1,6 +1,5 @@
-use chrono::{DateTime, Utc};
+use home_power_monitor_analytics::{http, models::Device};
 use reqwest::Client;
-use serde::Deserialize;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -8,10 +7,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let config = http::get_http_config();
 
-    let resp = client
-        .get("http://" + config.http_bind_address + ":" + config.port_num + "/devices")
-        .send()
-        .await?;
+    let url = format!("http://{}:{}/devices", config.bind_address, config.port);
+    let resp = client.get(&url).send().await?;
 
     // Deserialize JSON into Vec<Device>
     let devices: Vec<Device> = resp.json().await?;

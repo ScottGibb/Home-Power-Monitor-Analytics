@@ -1,4 +1,7 @@
-use home_power_monitor_analytics::{http::types::*, load_env};
+use home_power_monitor_analytics::{
+    http::{self, types::*},
+    load_env,
+};
 use reqwest::Client;
 use serde::Deserialize;
 
@@ -8,10 +11,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = Client::new();
     let config = http::get_http_config();
 
-    let resp = client
-        .get("http://" + config.http_bind_address + ":" + config.port_num + "/version")
-        .send()
-        .await?;
+    let url = format!("http://{}:{}/devices", config.bind_address, config.port);
+    let resp = client.get(&url).send().await?;
 
     let json = resp.json::<VersionResponse>().await?;
 
