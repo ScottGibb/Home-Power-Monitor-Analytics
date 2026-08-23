@@ -1,4 +1,12 @@
 SELECT
+    EXISTS(
+        SELECT
+            1
+        FROM
+            devices
+        WHERE
+            id = $1
+    ) AS "device_exists!",
     COALESCE(SUM(es.energy_wh), 0.0) :: real AS "energy_wh!",
     COUNT(*) :: bigint AS "sample_count!",
     MIN(start_reading.measured_at) AS coverage_start,

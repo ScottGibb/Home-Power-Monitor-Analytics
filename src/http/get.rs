@@ -1,10 +1,15 @@
 use axum::{
     Extension, Json,
-    extract::{Path, Query},
-    http::StatusCode,
+    extract::{
+        Path, Query,
+        rejection::{PathRejection, QueryRejection},
+    },
 };
 
-use super::types::{EnergyQueryResult, VersionResponse};
+use super::{
+    error::{ApiError, ApiResult},
+    types::{EnergyQueryResult, VersionResponse},
+};
 use crate::{
     database::DataBaseClient,
     http::types::{EnergyPeriodQuery, EnergyResponse},
@@ -25,48 +30,36 @@ pub async fn version() -> Json<VersionResponse> {
 
 pub async fn all_devices(
     Extension(pool): Extension<DataBaseClient>,
-) -> Result<Json<Vec<Device>>, (axum::http::StatusCode, String)> {
+) -> ApiResult<Json<Vec<Device>>> {
     let devices = sqlx::query_file_as!(Device, "./src/queries/get_devices.sql")
         .fetch_all(&pool)
-        .await
-        .map_err(|e| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                format!("Database query failed: {}", e),
-            )
-        })?;
+        .await?;
 
     Ok(Json(devices))
 }
 
 pub async fn device(
-    Path(id): Path<i64>,
+    path: Result<Path<i64>, PathRejection>,
     Extension(pool): Extension<DataBaseClient>,
-) -> Result<Json<Device>, (StatusCode, String)> {
+) -> ApiResult<Json<Device>> {
+    let Path(id) = path?;
+
     let device = sqlx::query_file_as!(Device, "./src/queries/get_device_by_id.sql", id)
         .fetch_optional(&pool)
-        .await
-        .map_err(|error| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                format!("Database query failed: {error}"),
-            )
-        })?
-        .ok_or_else(|| {
-            (
-                StatusCode::NOT_FOUND,
-                format!("Device with ID {id} was not found"),
-            )
-        })?;
+        .await?
+        .ok_or(ApiError::DeviceNotFound(id))?;
 
     Ok(Json(device))
 }
 
 pub async fn energy_for_period(
-    Path(device_id): Path<i64>,
-    Query(period): Query<EnergyPeriodQuery>,
+    path: Result<Path<i64>, PathRejection>,
+    query: Result<Query<EnergyPeriodQuery>, QueryRejection>,
     Extension(pool): Extension<DataBaseClient>,
-) -> Result<Json<EnergyResponse>, (StatusCode, String)> {
+) -> ApiResult<Json<EnergyResponse>> {
+    let Path(device_id) = path?;
+    let Query(period) = query?;
+
     period.validate()?;
 
     let max_gap_seconds = period.max_gap_seconds.as_secs_f64();
@@ -80,15 +73,9 @@ pub async fn energy_for_period(
         max_gap_seconds,
     )
     .fetch_one(&pool)
-    .await
-    .map_err(|error| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            format!("Database query failed: {error}"),
-        )
-    })?;
+    .await?;
 
-    result.validate(&period)?;
+    result.validate(device_id, &period)?;
 
     Ok(Json(EnergyResponse {
         energy_wh: result.energy_wh,

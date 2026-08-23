@@ -1,9 +1,10 @@
 use std::time::Duration;
 
-use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_with::{DurationSeconds, serde_as};
+
+use super::error::ApiError;
 
 #[derive(serde::Deserialize)]
 pub struct HttpConfig {
@@ -33,17 +34,15 @@ pub struct EnergyPeriodQuery {
 }
 
 impl EnergyPeriodQuery {
-    pub(super) fn validate(&self) -> Result<(), (StatusCode, String)> {
+    pub(super) fn validate(&self) -> Result<(), ApiError> {
         if self.start_time >= self.end_time {
-            return Err((
-                StatusCode::BAD_REQUEST,
+            return Err(ApiError::InvalidRequest(
                 "start_time must be before end_time".to_string(),
             ));
         }
 
         if self.max_gap_seconds.is_zero() {
-            return Err((
-                StatusCode::BAD_REQUEST,
+            return Err(ApiError::InvalidRequest(
                 "max_gap_seconds must be greater than zero".to_string(),
             ));
         }
@@ -53,7 +52,8 @@ impl EnergyPeriodQuery {
 }
 
 #[derive(Debug, sqlx::FromRow)]
-pub struct EnergyQueryResult {
+pub(super) struct EnergyQueryResult {
+    pub(super) device_exists: bool,
     pub(super) energy_wh: f32,
     pub(super) sample_count: i64,
     pub(super) coverage_start: Option<DateTime<Utc>>,
@@ -63,12 +63,21 @@ pub struct EnergyQueryResult {
 }
 
 impl EnergyQueryResult {
-    pub(super) fn validate(&self, period: &EnergyPeriodQuery) -> Result<(), (StatusCode, String)> {
+    pub(super) fn validate(
+        &self,
+        device_id: i64,
+        period: &EnergyPeriodQuery,
+    ) -> Result<(), ApiError> {
+        if !self.device_exists {
+            return Err(ApiError::DeviceNotFound(device_id));
+        }
+
         if self.sample_count == 0 {
-            return Err((
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "No energy data is available for the requested timeframe".to_string(),
-            ));
+            return Err(ApiError::IncompleteData {
+                message: "No energy data is available for the requested timeframe".to_string(),
+                largest_gap_seconds: None,
+                maximum_gap_seconds: period.max_gap_seconds.as_secs_f64(),
+            });
         }
 
         let incomplete_coverage = self
@@ -77,15 +86,11 @@ impl EnergyQueryResult {
             || self.coverage_end.is_none_or(|end| end < period.end_time);
 
         if incomplete_coverage || self.has_excessive_gap {
-            return Err((
-                StatusCode::UNPROCESSABLE_ENTITY,
-                format!(
-                    "Energy data is missing for part of the requested timeframe. \
-                     Largest gap: {:.1} seconds; maximum allowed gap: {:.1} seconds.",
-                    self.largest_gap_seconds,
-                    period.max_gap_seconds.as_secs_f64(),
-                ),
-            ));
+            return Err(ApiError::IncompleteData {
+                message: "Energy data is missing for part of the requested timeframe".to_string(),
+                largest_gap_seconds: Some(self.largest_gap_seconds),
+                maximum_gap_seconds: period.max_gap_seconds.as_secs_f64(),
+            });
         }
 
         Ok(())

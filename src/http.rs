@@ -1,11 +1,12 @@
-use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::get};
-use serde_json::json;
+use axum::{Router, routing::get};
 use tower_http::{add_extension::AddExtensionLayer, trace::TraceLayer};
 
 use crate::{database::DataBaseClient, http::types::HttpConfig};
+mod error;
 mod get;
 pub mod types;
-use axum;
+
+use self::error::ApiError;
 
 #[must_use]
 pub fn get_http_config() -> HttpConfig {
@@ -19,15 +20,17 @@ fn app_router(pool: DataBaseClient) -> Router {
         .route("/devices/{id}", get(get::device))
         .route("/devices/{id}/energy", get(get::energy_for_period))
         .fallback(not_found)
+        .method_not_allowed_fallback(method_not_allowed)
         .layer(AddExtensionLayer::new(pool))
         .layer(TraceLayer::new_for_http())
 }
 
-async fn not_found() -> impl IntoResponse {
-    (
-        StatusCode::NOT_FOUND,
-        Json(json!({"error":"Route not found"})),
-    )
+async fn not_found() -> ApiError {
+    ApiError::RouteNotFound
+}
+
+async fn method_not_allowed() -> ApiError {
+    ApiError::MethodNotAllowed
 }
 
 pub async fn run_http_endpoint(

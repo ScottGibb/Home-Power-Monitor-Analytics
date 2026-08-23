@@ -12,7 +12,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "http://{}:{}/devices/{}",
         config.bind_address, config.port, device_id
     );
-    let response = client.get(&url).send().await?.error_for_status()?;
+    let response = client.get(&url).send().await?;
+
+    if !response.status().is_success() {
+        let status = response.status();
+        let message = response.text().await?;
+        return Err(format!("API request failed ({status}): {message}").into());
+    }
+
     let device: Device = response.json().await?;
 
     println!("{}", serde_json::to_string_pretty(&device)?);

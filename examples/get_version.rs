@@ -8,9 +8,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = http::get_http_config();
 
     let url = format!("http://{}:{}/version", config.bind_address, config.port);
-    let resp = client.get(&url).send().await?;
+    let response = client.get(&url).send().await?;
 
-    let version = resp.json::<serde_json::Value>().await?;
+    if !response.status().is_success() {
+        let status = response.status();
+        let message = response.text().await?;
+        return Err(format!("API request failed ({status}): {message}").into());
+    }
+
+    let version = response.json::<serde_json::Value>().await?;
 
     println!(
         "Server returned:\n{}",

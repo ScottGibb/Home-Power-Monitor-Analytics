@@ -1,0 +1,68 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n    EXISTS(\n        SELECT\n            1\n        FROM\n            devices\n        WHERE\n            id = $1\n    ) AS \"device_exists!\",\n    COALESCE(SUM(es.energy_wh), 0.0) :: real AS \"energy_wh!\",\n    COUNT(*) :: bigint AS \"sample_count!\",\n    MIN(start_reading.measured_at) AS coverage_start,\n    MAX(end_reading.measured_at) AS coverage_end,\n    COALESCE(MAX(es.duration_seconds), 0.0) :: double precision AS \"largest_gap_seconds!\",\n    COALESCE(BOOL_OR(es.duration_seconds > $4), FALSE) AS \"has_excessive_gap!\"\nFROM\n    energy_samples AS es\n    JOIN raw_readings AS start_reading ON start_reading.id = es.start_raw_reading_id\n    JOIN raw_readings AS end_reading ON end_reading.id = es.end_raw_reading_id\nWHERE\n    es.device_id = $1\n    AND end_reading.measured_at > $2\n    AND start_reading.measured_at < $3;\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "device_exists!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "energy_wh!",
+        "type_info": "Float4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "sample_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "coverage_start",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "coverage_end",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "largest_gap_seconds!",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "has_excessive_gap!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Timestamptz",
+        "Timestamptz",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "2a63bbecae3539e1821ebaf387b55a8842846b40598d59d4bef7653d92281e18"
+}
