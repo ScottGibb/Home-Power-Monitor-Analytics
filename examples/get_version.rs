@@ -12,6 +12,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let version = resp.json::<serde_json::Value>().await?;
 
-    println!("Server returned: {:#?}", version);
+    println!(
+        "Server returned:\n{}",
+        serde_json::to_string_pretty(&version)?
+    );
     Ok(())
 }
