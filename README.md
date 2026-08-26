@@ -34,8 +34,8 @@ included in responses.
 
 ### Data quality and coverage
 
-- [ ] Add `GET /health` to confirm the API process is running.
-- [ ] Add `GET /ready` to confirm the database is reachable.
+- [x] Add `GET /health` to confirm the API process is running.
+- [x] Add `GET /ready` to confirm the database is reachable.
 - [ ] Add `GET /devices/{device_id}/coverage` to return the earliest and latest
       available readings.
 - [ ] Add

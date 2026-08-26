@@ -101,3 +101,10 @@ impl EnergyQueryResult {
 pub struct EnergyResponse {
     pub energy_wh: f32,
 }
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct HealthResponse {
+    pub message: String,
+    pub database_connected: bool,
+    pub devices_available: bool,
+}

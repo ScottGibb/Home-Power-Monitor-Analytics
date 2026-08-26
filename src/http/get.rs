@@ -12,7 +12,7 @@ use super::{
 };
 use crate::{
     database::DataBaseClient,
-    http::types::{EnergyPeriodQuery, EnergyResponse},
+    http::types::{EnergyPeriodQuery, EnergyResponse, HealthResponse},
     metadata,
     models::Device,
 };
@@ -85,4 +85,16 @@ pub async fn energy_for_period(
 pub async fn ready(Extension(pool): Extension<DataBaseClient>) -> ApiResult<Json<bool>> {
     let _ = sqlx::query("SELECT 1").fetch_one(&pool).await?;
     Ok(Json(true))
+}
+
+pub async fn health(Extension(pool): Extension<DataBaseClient>) -> ApiResult<Json<HealthResponse>> {
+    let _ = sqlx::query("SELECT 1").execute(&pool).await?;
+    let devices = sqlx::query_file_as!(Device, "./src/queries/get_devices.sql")
+        .fetch_all(&pool)
+        .await?;
+    Ok(Json(HealthResponse {
+        message: "API is healthy!".to_string(),
+        database_connected: true,
+        devices_available: !devices.is_empty(),
+    }))
 }

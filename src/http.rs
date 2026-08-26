@@ -17,6 +17,7 @@ fn app_router(pool: DataBaseClient) -> Router {
     Router::new()
         .route("/version", get(get::version))
         .route("/ready", get(get::ready))
+        .route("/health", get(get::health))
         .route("/devices", get(get::all_devices))
         .route("/devices/{id}", get(get::device))
         .route("/devices/{id}/energy", get(get::energy_for_period))
