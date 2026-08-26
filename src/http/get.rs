@@ -81,3 +81,8 @@ pub async fn energy_for_period(
         energy_wh: result.energy_wh,
     }))
 }
+
+pub async fn ready(Extension(pool): Extension<DataBaseClient>) -> ApiResult<Json<bool>> {
+    let _ = sqlx::query("SELECT 1").fetch_one(&pool).await?;
+    Ok(Json(true))
+}
