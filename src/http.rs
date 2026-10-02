@@ -20,6 +20,8 @@ fn app_router(pool: DataBaseClient) -> Router {
         .route("/health", get(get::health))
         .route("/devices", get(get::all_devices))
         .route("/devices/{id}", get(get::device))
+        .route("/devices/{id}/coverage", get(get::coverage))
+        .route("/devices/{id}/gaps", get(get::gaps))
         .route("/devices/{id}/energy", get(get::energy_for_period))
         .fallback(not_found)
         .method_not_allowed_fallback(method_not_allowed)

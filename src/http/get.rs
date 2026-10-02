@@ -98,3 +98,38 @@ pub async fn health(Extension(pool): Extension<DataBaseClient>) -> ApiResult<Jso
         devices_available: !devices.is_empty(),
     }))
 }
+
+pub async fn coverage(
+    path: Result<Path<i64>, PathRejection>,
+    Extension(pool): Extension<DataBaseClient>,
+) -> ApiResult<Json<super::types::CoverageResponse>> {
+    let Path(id) = path?;
+    let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
+    let result = sqlx::query_as::<_, super::types::CoverageResponse>(include_str!(
+        "../queries/get_coverage.sql"
+    ))
+    .bind(id)
+    .fetch_one(&pool)
+    .await?;
+    Ok(Json(result))
+}
+
+pub async fn gaps(
+    path: Result<Path<i64>, PathRejection>,
+    query: Result<Query<super::types::GapsQuery>, QueryRejection>,
+    Extension(pool): Extension<DataBaseClient>,
+) -> ApiResult<Json<Vec<super::types::GapResponse>>> {
+    let Path(id) = path?;
+    let Query(period) = query?;
+    period.validate()?;
+    let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
+    let result =
+        sqlx::query_as::<_, super::types::GapResponse>(include_str!("../queries/get_gaps.sql"))
+            .bind(id)
+            .bind(period.start_time)
+            .bind(period.end_time)
+            .bind(period.minimum_gap_seconds)
+            .fetch_all(&pool)
+            .await?;
+    Ok(Json(result))
+}

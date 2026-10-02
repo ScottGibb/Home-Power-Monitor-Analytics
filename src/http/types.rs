@@ -108,3 +108,41 @@ pub struct HealthResponse {
     pub database_connected: bool,
     pub devices_available: bool,
 }
+
+/// The extent of stored raw readings; timestamps are null for an empty device.
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct CoverageResponse {
+    pub earliest_reading: Option<DateTime<Utc>>,
+    pub latest_reading: Option<DateTime<Utc>>,
+    pub reading_count: i64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GapsQuery {
+    pub start_time: DateTime<Utc>,
+    pub end_time: DateTime<Utc>,
+    pub minimum_gap_seconds: f64,
+}
+
+impl GapsQuery {
+    pub(super) fn validate(&self) -> Result<(), ApiError> {
+        if self.start_time >= self.end_time {
+            return Err(ApiError::InvalidRequest(
+                "start_time must be before end_time".to_string(),
+            ));
+        }
+        if !self.minimum_gap_seconds.is_finite() || self.minimum_gap_seconds <= 0.0 {
+            return Err(ApiError::InvalidRequest(
+                "minimum_gap_seconds must be finite and greater than zero".to_string(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct GapResponse {
+    pub start_time: DateTime<Utc>,
+    pub end_time: DateTime<Utc>,
+    pub duration_seconds: f64,
+}
