@@ -1,4 +1,6 @@
-use super::super::types::{CoverageResponse, GapResponse};
+use super::super::types::{
+    CoverageResponse, GapResponse, PowerBucketResponse, PowerSummaryResponse, ReadingResponse,
+};
 use chrono::{DateTime, Utc};
 
 #[tokio::test]
@@ -9,13 +11,9 @@ async fn coverage_and_gaps_handle_boundaries_duplicates_and_empty_devices() {
         .await
         .expect("database connection");
     let mut transaction = pool.begin().await.expect("transaction");
-    sqlx::query(
-        "CREATE TEMP TABLE raw_readings (device_id bigint, measured_at timestamptz) ON COMMIT DROP",
-    )
-    .execute(&mut *transaction)
-    .await
-    .expect("temporary readings table");
-    sqlx::query("INSERT INTO raw_readings VALUES (1, to_timestamp(10)), (1, to_timestamp(10)), (1, to_timestamp(20)), (1, to_timestamp(50)), (2, to_timestamp(5))")
+    sqlx::query("CREATE TEMP TABLE raw_readings (device_id bigint, measured_at timestamptz, id bigserial, voltage real DEFAULT 230, current real DEFAULT 1, power_factor real DEFAULT 1, active_power real DEFAULT 100) ON COMMIT DROP")
+            .execute(&mut *transaction).await.expect("temporary readings table");
+    sqlx::query("INSERT INTO raw_readings (device_id, measured_at) VALUES (1, to_timestamp(10)), (1, to_timestamp(10)), (1, to_timestamp(20)), (1, to_timestamp(50)), (2, to_timestamp(5))")
             .execute(&mut *transaction).await.expect("fixture readings");
     let coverage =
         sqlx::query_as::<_, CoverageResponse>(include_str!("../../queries/get_coverage.sql"))
@@ -62,5 +60,53 @@ async fn coverage_and_gaps_handle_boundaries_duplicates_and_empty_devices() {
         .expect("empty gaps");
     assert_eq!(empty_gaps.len(), 1);
     assert_eq!(empty_gaps[0].duration_seconds, 60.0);
+    let latest =
+        sqlx::query_as::<_, ReadingResponse>(include_str!("../../queries/get_latest_reading.sql"))
+            .bind(1_i64)
+            .fetch_one(&mut *transaction)
+            .await
+            .expect("latest");
+    assert_eq!(
+        latest.measured_at,
+        DateTime::from_timestamp(50, 0).expect("timestamp")
+    );
+    let page = sqlx::query_as::<_, ReadingResponse>(include_str!("../../queries/get_readings.sql"))
+        .bind(1_i64)
+        .bind(start)
+        .bind(end)
+        .bind(2_i64)
+        .bind(1_i64)
+        .fetch_all(&mut *transaction)
+        .await
+        .expect("readings page");
+    assert_eq!(page.len(), 2);
+    assert_eq!(page[0].id, 2);
+    assert_eq!(page[1].id, 3);
+    let summary = sqlx::query_as::<_, PowerSummaryResponse>(include_str!(
+        "../../queries/get_power_summary.sql"
+    ))
+    .bind(1_i64)
+    .bind(start)
+    .bind(end)
+    .fetch_one(&mut *transaction)
+    .await
+    .expect("summary");
+    assert_eq!(summary.sample_count, 4);
+    assert_eq!(summary.average_power_w, Some(100.0));
+    let series = sqlx::query_as::<_, PowerBucketResponse>(include_str!(
+        "../../queries/get_power_series.sql"
+    ))
+    .bind(1_i64)
+    .bind(start)
+    .bind(end)
+    .bind(15_f64)
+    .fetch_all(&mut *transaction)
+    .await
+    .expect("series");
+    assert_eq!(
+        series.iter().map(|b| b.sample_count).collect::<Vec<_>>(),
+        vec![2, 1, 0, 1]
+    );
+    assert_eq!(series[2].average_power_w, None);
     transaction.rollback().await.expect("rollback");
 }

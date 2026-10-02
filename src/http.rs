@@ -56,3 +56,7 @@ pub async fn run_http_endpoint(
     });
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "http/tests/routes.rs"]
+mod tests;
