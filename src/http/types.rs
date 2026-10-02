@@ -147,6 +147,107 @@ pub struct GapResponse {
     pub duration_seconds: f64,
 }
 
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct ReadingResponse {
+    pub id: i64,
+    pub measured_at: DateTime<Utc>,
+    pub voltage: f32,
+    pub current: f32,
+    pub power_factor: f32,
+    pub active_power: f32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ReadingsQuery {
+    pub start_time: DateTime<Utc>,
+    pub end_time: DateTime<Utc>,
+    #[serde(default = "default_readings_limit")]
+    pub limit: i64,
+    #[serde(default)]
+    pub offset: i64,
+}
+
+fn default_readings_limit() -> i64 {
+    1000
+}
+
+impl ReadingsQuery {
+    pub(super) fn validate(&self) -> Result<(), ApiError> {
+        validate_period(self.start_time, self.end_time)?;
+        if !(1..=10_000).contains(&self.limit) || self.offset < 0 {
+            return Err(ApiError::InvalidRequest(
+                "limit must be between 1 and 10000 and offset must be nonnegative".to_string(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PowerQuery {
+    pub start_time: DateTime<Utc>,
+    pub end_time: DateTime<Utc>,
+}
+
+impl PowerQuery {
+    pub(super) fn validate(&self) -> Result<(), ApiError> {
+        validate_period(self.start_time, self.end_time)
+    }
+}
+
+fn validate_period(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<(), ApiError> {
+    if start >= end {
+        return Err(ApiError::InvalidRequest(
+            "start_time must be before end_time".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PowerSeriesQuery {
+    pub start_time: DateTime<Utc>,
+    pub end_time: DateTime<Utc>,
+    pub bucket_seconds: i64,
+}
+
+impl PowerSeriesQuery {
+    pub(super) fn validate(&self) -> Result<(), ApiError> {
+        validate_period(self.start_time, self.end_time)?;
+        let seconds = (self.end_time - self.start_time)
+            .to_std()
+            .map_err(|_| ApiError::InvalidRequest("period is out of range".to_string()))?
+            .as_secs_f64();
+        if self.bucket_seconds <= 0 || (seconds / self.bucket_seconds as f64).ceil() > 10_000.0 {
+            return Err(ApiError::InvalidRequest(
+                "bucket_seconds must be positive and the period must contain at most 10000 buckets"
+                    .to_string(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct PowerSummaryResponse {
+    pub sample_count: i64,
+    pub minimum_power_w: Option<f32>,
+    pub maximum_power_w: Option<f32>,
+    pub average_power_w: Option<f64>,
+    pub coverage_start: Option<DateTime<Utc>>,
+    pub coverage_end: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct PowerBucketResponse {
+    pub start_time: DateTime<Utc>,
+    pub end_time: DateTime<Utc>,
+    pub sample_count: i64,
+    pub minimum_power_w: Option<f32>,
+    pub maximum_power_w: Option<f32>,
+    pub average_power_w: Option<f64>,
+}
+
 #[cfg(test)]
 #[path = "tests/types.rs"]
 mod gaps_tests;

@@ -134,6 +134,84 @@ pub async fn gaps(
     Ok(Json(result))
 }
 
+pub async fn latest_reading(
+    path: Result<Path<i64>, PathRejection>,
+    Extension(pool): Extension<DataBaseClient>,
+) -> ApiResult<Json<Option<super::types::ReadingResponse>>> {
+    let Path(id) = path?;
+    let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
+    let result = sqlx::query_as::<_, super::types::ReadingResponse>(include_str!(
+        "../queries/get_latest_reading.sql"
+    ))
+    .bind(id)
+    .fetch_optional(&pool)
+    .await?;
+    Ok(Json(result))
+}
+
+pub async fn readings(
+    path: Result<Path<i64>, PathRejection>,
+    query: Result<Query<super::types::ReadingsQuery>, QueryRejection>,
+    Extension(pool): Extension<DataBaseClient>,
+) -> ApiResult<Json<Vec<super::types::ReadingResponse>>> {
+    let Path(id) = path?;
+    let Query(period) = query?;
+    period.validate()?;
+    let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
+    let result = sqlx::query_as::<_, super::types::ReadingResponse>(include_str!(
+        "../queries/get_readings.sql"
+    ))
+    .bind(id)
+    .bind(period.start_time)
+    .bind(period.end_time)
+    .bind(period.limit)
+    .bind(period.offset)
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(result))
+}
+
+pub async fn power_summary(
+    path: Result<Path<i64>, PathRejection>,
+    query: Result<Query<super::types::PowerQuery>, QueryRejection>,
+    Extension(pool): Extension<DataBaseClient>,
+) -> ApiResult<Json<super::types::PowerSummaryResponse>> {
+    let Path(id) = path?;
+    let Query(period) = query?;
+    period.validate()?;
+    let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
+    let result = sqlx::query_as::<_, super::types::PowerSummaryResponse>(include_str!(
+        "../queries/get_power_summary.sql"
+    ))
+    .bind(id)
+    .bind(period.start_time)
+    .bind(period.end_time)
+    .fetch_one(&pool)
+    .await?;
+    Ok(Json(result))
+}
+
+pub async fn power_series(
+    path: Result<Path<i64>, PathRejection>,
+    query: Result<Query<super::types::PowerSeriesQuery>, QueryRejection>,
+    Extension(pool): Extension<DataBaseClient>,
+) -> ApiResult<Json<Vec<super::types::PowerBucketResponse>>> {
+    let Path(id) = path?;
+    let Query(period) = query?;
+    period.validate()?;
+    let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
+    let result = sqlx::query_as::<_, super::types::PowerBucketResponse>(include_str!(
+        "../queries/get_power_series.sql"
+    ))
+    .bind(id)
+    .bind(period.start_time)
+    .bind(period.end_time)
+    .bind(period.bucket_seconds as f64)
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(result))
+}
+
 #[cfg(test)]
 #[path = "tests/get.rs"]
 mod data_quality_tests;
