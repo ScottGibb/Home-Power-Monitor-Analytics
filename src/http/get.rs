@@ -133,3 +133,7 @@ pub async fn gaps(
             .await?;
     Ok(Json(result))
 }
+
+#[cfg(test)]
+#[path = "tests/get.rs"]
+mod data_quality_tests;

@@ -146,3 +146,7 @@ pub struct GapResponse {
     pub end_time: DateTime<Utc>,
     pub duration_seconds: f64,
 }
+
+#[cfg(test)]
+#[path = "tests/types.rs"]
+mod gaps_tests;
