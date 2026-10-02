@@ -17,6 +17,9 @@ pub(super) enum ApiError {
         maximum_gap_seconds: f64,
     },
     Database(sqlx::Error),
+    RelayUnavailable,
+    UpstreamFailure,
+    UpstreamTimeout,
     RouteNotFound,
     MethodNotAllowed,
 }
@@ -88,6 +91,24 @@ impl IntoResponse for ApiError {
                     None,
                 )
             }
+            Self::RelayUnavailable => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "relay_unavailable",
+                "The live monitor relay is not configured".to_string(),
+                None,
+            ),
+            Self::UpstreamFailure => (
+                StatusCode::BAD_GATEWAY,
+                "upstream_failure",
+                "The live monitor response could not be retrieved".to_string(),
+                None,
+            ),
+            Self::UpstreamTimeout => (
+                StatusCode::GATEWAY_TIMEOUT,
+                "upstream_timeout",
+                "The live monitor request timed out".to_string(),
+                None,
+            ),
             Self::RouteNotFound => (
                 StatusCode::NOT_FOUND,
                 "route_not_found",

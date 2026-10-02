@@ -29,9 +29,7 @@ tower-http = { version = "0.7", features = [
     "add-extension",
 ] }
 envy = "0.4"
+reqwest = { version = "0.13", features = ["json"] }
 
 [build-dependencies]
 commitment-issues = { git = "https://github.com/dysonltd/commitment-issues", version = "0.2" }
-
-[dev-dependencies]
-reqwest = { version = "0.13", features = ["json"] }

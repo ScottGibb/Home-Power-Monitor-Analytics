@@ -4,6 +4,7 @@ use tower_http::{add_extension::AddExtensionLayer, trace::TraceLayer};
 use crate::{database::DataBaseClient, http::types::HttpConfig};
 mod error;
 mod get;
+mod relay;
 pub mod types;
 
 use self::error::ApiError;
@@ -13,8 +14,9 @@ pub fn get_http_config() -> HttpConfig {
     envy::from_env::<HttpConfig>().expect("Failed to parse HTTP configuration from environment")
 }
 
-fn app_router(pool: DataBaseClient) -> Router {
+fn app_router(pool: DataBaseClient, relay: relay::MonitorRelay) -> Router {
     Router::new()
+        .merge(relay::router(relay))
         .route("/version", get(get::version))
         .route("/ready", get(get::ready))
         .route("/health", get(get::health))
@@ -45,7 +47,8 @@ pub async fn run_http_endpoint(
     pool: DataBaseClient,
     config: HttpConfig,
 ) -> Result<(), std::io::Error> {
-    let app = app_router(pool);
+    let relay = relay::MonitorRelay::new(config.monitor_base_url.as_deref())?;
+    let app = app_router(pool, relay);
     let address = std::net::SocketAddr::new(config.bind_address, config.port);
     let listener = tokio::net::TcpListener::bind(address).await?;
     tokio::spawn(async move {
