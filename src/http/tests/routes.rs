@@ -10,7 +10,8 @@ async fn new_routes_reject_invalid_requests_with_shared_json_errors() {
     let pool = sqlx::postgres::PgPoolOptions::new()
         .connect_lazy("postgres://localhost/unused")
         .expect("lazy pool");
-    let app = app_router(pool);
+    let relay = relay::MonitorRelay::new(None).expect("relay");
+    let app = app_router(pool, relay);
     for uri in [
         "/devices/invalid/coverage",
         "/devices/invalid/readings/latest",

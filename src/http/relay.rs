@@ -94,3 +94,7 @@ async fn forward(
     }
     Ok((status, headers, body).into_response())
 }
+
+#[cfg(test)]
+#[path = "tests/relay.rs"]
+mod tests;
