@@ -374,3 +374,7 @@ pub(super) async fn compare(
         percentage_change,
     }))
 }
+
+#[cfg(test)]
+#[path = "tests/energy.rs"]
+mod tests;
