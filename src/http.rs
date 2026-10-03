@@ -2,6 +2,7 @@ use axum::{Router, routing::get};
 use tower_http::{add_extension::AddExtensionLayer, trace::TraceLayer};
 
 use crate::{database::DataBaseClient, http::types::HttpConfig};
+mod cost;
 mod energy;
 mod error;
 mod get;
@@ -40,6 +41,7 @@ fn app_router(
         .route("/devices/{id}/energy/yearly", get(energy::yearly))
         .route("/devices/{id}/energy/lifetime", get(energy::lifetime))
         .route("/devices/{id}/energy/compare", get(energy::compare))
+        .route("/devices/{id}/cost", get(cost::for_period))
         .fallback(not_found)
         .method_not_allowed_fallback(method_not_allowed)
         .layer(AddExtensionLayer::new(pool))

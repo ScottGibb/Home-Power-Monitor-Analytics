@@ -177,7 +177,7 @@ async fn calculate(
     Ok(rows.into_iter().map(|row| row.response(max_gap)).collect())
 }
 
-async fn summary(
+pub(super) async fn summary(
     pool: &DataBaseClient,
     id: i64,
     start: DateTime<Utc>,

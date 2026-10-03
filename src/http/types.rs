@@ -255,6 +255,7 @@ pub struct PowerBucketResponse {
     pub average_power_w: Option<f64>,
 }
 
+pub use super::cost::CostResponse;
 pub use super::energy::{EnergyAnalyticsResponse, EnergyCompareResponse};
 
 #[cfg(test)]
