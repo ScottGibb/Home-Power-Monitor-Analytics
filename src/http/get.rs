@@ -195,10 +195,11 @@ pub async fn power_series(
     path: Result<Path<i64>, PathRejection>,
     query: Result<Query<super::types::PowerSeriesQuery>, QueryRejection>,
     Extension(pool): Extension<DataBaseClient>,
+    Extension(max_buckets): Extension<std::num::NonZeroU32>,
 ) -> ApiResult<Json<Vec<super::types::PowerBucketResponse>>> {
     let Path(id) = path?;
     let Query(period) = query?;
-    period.validate()?;
+    period.validate(max_buckets)?;
     let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
     let result = sqlx::query_as::<_, super::types::PowerBucketResponse>(include_str!(
         "../queries/get_power_series.sql"

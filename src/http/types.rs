@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::{num::NonZeroU32, time::Duration};
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -12,6 +12,8 @@ pub struct HttpConfig {
     pub bind_address: std::net::IpAddr,
     #[serde(rename = "http_port")]
     pub port: u16,
+    #[serde(rename = "http_max_series_buckets")]
+    pub max_series_buckets: NonZeroU32,
     /// Base URL of the live Home Power Monitor service.
     #[serde(default, rename = "monitor_base_url")]
     pub monitor_base_url: Option<String>,
@@ -215,17 +217,19 @@ pub struct PowerSeriesQuery {
 }
 
 impl PowerSeriesQuery {
-    pub(super) fn validate(&self) -> Result<(), ApiError> {
+    pub(super) fn validate(&self, max_buckets: NonZeroU32) -> Result<(), ApiError> {
         validate_period(self.start_time, self.end_time)?;
         let seconds = (self.end_time - self.start_time)
             .to_std()
             .map_err(|_| ApiError::InvalidRequest("period is out of range".to_string()))?
             .as_secs_f64();
-        if self.bucket_seconds <= 0 || (seconds / self.bucket_seconds as f64).ceil() > 10_000.0 {
-            return Err(ApiError::InvalidRequest(
-                "bucket_seconds must be positive and the period must contain at most 10000 buckets"
-                    .to_string(),
-            ));
+        if self.bucket_seconds <= 0
+            || (seconds / self.bucket_seconds as f64).ceil() > f64::from(max_buckets.get())
+        {
+            return Err(ApiError::InvalidRequest(format!(
+                "bucket_seconds must be positive and the period must contain at most {} buckets",
+                max_buckets.get()
+            )));
         }
         Ok(())
     }
@@ -250,6 +254,8 @@ pub struct PowerBucketResponse {
     pub maximum_power_w: Option<f32>,
     pub average_power_w: Option<f64>,
 }
+
+pub use super::energy::{EnergyAnalyticsResponse, EnergyCompareResponse};
 
 #[cfg(test)]
 #[path = "tests/types.rs"]
