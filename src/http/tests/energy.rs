@@ -157,6 +157,22 @@ async fn energy_analytics_fixture() {
     let (_, no_data) = json_request(app.clone(), "/devices/4/energy/lifetime").await;
     assert!(no_data["energy_wh"].is_null() && no_data["start_time"].is_null());
 
+    let (status, cost) = json_request(app.clone(), "/devices/1/cost?start_time=1970-01-01T00:00:00Z&end_time=1970-01-01T00:01:00Z&tariff_gbp_per_kwh=0.30&standing_charge_gbp_per_day=0.60").await;
+    assert_eq!(status, StatusCode::OK, "{cost}");
+    assert_eq!(cost["consumption_charge_gbp"], "0.03");
+    assert_eq!(cost["standing_charge_gbp"], "0.60");
+    assert_eq!(cost["total_cost_gbp"], "0.63");
+    assert_eq!(cost["energy"]["complete"], true);
+    let (_, cost) = json_request(app.clone(), "/devices/1/cost?start_time=1970-01-01T00:00:00Z&end_time=1970-01-02T00:01:00Z&tariff_gbp_per_kwh=0.30&standing_charge_gbp_per_day=0.60").await;
+    assert_eq!(cost["chargeable_days"], 2);
+    assert_eq!(cost["total_cost_gbp"], "1.23");
+    assert_eq!(cost["energy"]["complete"], false);
+    let (_, cost) = json_request(app.clone(), "/devices/4/cost?start_time=1970-01-01T00:00:00Z&end_time=1970-01-02T00:00:00Z&tariff_gbp_per_kwh=0.30&standing_charge_gbp_per_day=0.60").await;
+    assert!(cost["consumption_charge_gbp"].is_null() && cost["total_cost_gbp"].is_null());
+    assert_eq!(cost["standing_charge_gbp"], "0.60");
+    let (status, cost) = json_request(app.clone(), "/devices/99/cost?start_time=1970-01-01T00:00:00Z&end_time=1970-01-02T00:00:00Z&tariff_gbp_per_kwh=0.30&standing_charge_gbp_per_day=0.60").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(cost["error"]["code"], "device_not_found");
     let (status, missing) = json_request(app, "/devices/99/energy/lifetime").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(missing["error"]["code"], "device_not_found");

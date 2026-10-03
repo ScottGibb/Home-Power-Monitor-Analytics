@@ -132,3 +132,7 @@ pub(super) async fn for_period(
     .await?;
     Ok(Json(calculate(&query, energy)?))
 }
+
+#[cfg(test)]
+#[path = "tests/cost.rs"]
+mod tests;
