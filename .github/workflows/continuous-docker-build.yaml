@@ -1,0 +1,80 @@
+---
+name: Build Raspberry Pi Images
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: Existing release tag to build and attach images to
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  docker-build:
+    name: Docker ${{ matrix.arch }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            platform: linux/arm64
+          - arch: armv7
+            platform: linux/arm/v7
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.sha }}
+          fetch-depth: 0
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - name: Select image tag
+        id: image
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          COMMIT: ${{ github.sha }}
+        run: echo "tag=${RELEASE_TAG:-sha-${COMMIT}}" >> "$GITHUB_OUTPUT"
+      - name: Build Docker-loadable image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: prod
+          platforms: ${{ matrix.platform }}
+          tags: home-power-monitor-analytics:${{ steps.image.outputs.tag }}
+          outputs: >-
+            type=docker,dest=analytics-${{ matrix.arch }}.tar
+          push: false
+          provenance: false
+      - name: Compress image and record checksum
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          gzip "analytics-${ARCH}.tar"
+          sha256sum "analytics-${ARCH}.tar.gz" \
+            > "analytics-${ARCH}.tar.gz.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: analytics-image-${{ matrix.arch }}
+          path: |
+            analytics-${{ matrix.arch }}.tar.gz
+            analytics-${{ matrix.arch }}.tar.gz.sha256
+          if-no-files-found: error
+      - name: Attach to Release Please release
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          gh release upload "$RELEASE_TAG" \
+            "analytics-${ARCH}.tar.gz" \
+            "analytics-${ARCH}.tar.gz.sha256" --clobber

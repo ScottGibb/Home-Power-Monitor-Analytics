@@ -1,0 +1,7 @@
+/target
+/.env*
+/.aws
+/.codex
+/.agents
+/megalinter-reports
+**/.DS_Store
