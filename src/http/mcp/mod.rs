@@ -1,6 +1,9 @@
 //! Streamable HTTP transport; tools reuse the REST handlers in-process.
 mod endpoints;
 mod server;
+#[cfg(test)]
+#[path = "../tests/mcp.rs"]
+mod tests;
 
 use axum::Router;
 use rmcp::transport::streamable_http_server::{

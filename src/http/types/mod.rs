@@ -20,10 +20,3 @@ pub use crate::database::types::{
     CoverageResponse, Device, GapResponse, PowerBucketResponse, PowerSummaryResponse,
     ReadingResponse,
 };
-
-#[cfg(test)]
-use chrono::DateTime;
-
-#[cfg(test)]
-#[path = "../tests/types.rs"]
-mod gaps_tests;

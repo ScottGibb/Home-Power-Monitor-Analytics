@@ -1,4 +1,4 @@
-use super::super::types::{
+use crate::database::types::{
     CoverageResponse, GapResponse, PowerBucketResponse, PowerSummaryResponse, ReadingResponse,
 };
 use chrono::{DateTime, Utc};

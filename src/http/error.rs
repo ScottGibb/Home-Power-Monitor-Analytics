@@ -125,8 +125,5 @@ impl IntoResponse for ApiError {
 }
 
 #[cfg(test)]
-use serde_json::Value;
-
-#[cfg(test)]
 #[path = "tests/error.rs"]
 mod tests;

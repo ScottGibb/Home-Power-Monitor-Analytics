@@ -227,3 +227,7 @@ impl CostQuery {
         Ok((last_included.date_naive() - self.start_time.date_naive()).num_days() + 1)
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/requests.rs"]
+mod tests;

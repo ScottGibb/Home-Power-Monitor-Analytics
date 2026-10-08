@@ -1,6 +1,7 @@
 use axum::body::to_bytes;
 
 use super::*;
+use serde_json::Value;
 
 async fn response_json(error: ApiError) -> (StatusCode, Value) {
     let response = error.into_response();
