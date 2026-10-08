@@ -1,11 +1,11 @@
+use super::types::{ErrorBody, ErrorResponse};
 use axum::{
     Json,
     extract::rejection::{PathRejection, QueryRejection},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::json;
 
 #[derive(Debug)]
 pub(super) enum ApiError {
@@ -25,19 +25,6 @@ pub(super) enum ApiError {
 }
 
 pub(super) type ApiResult<T> = Result<T, ApiError>;
-
-#[derive(Debug, Serialize)]
-struct ErrorResponse {
-    error: ErrorBody,
-}
-
-#[derive(Debug, Serialize)]
-struct ErrorBody {
-    code: &'static str,
-    message: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    details: Option<Value>,
-}
 
 impl From<sqlx::Error> for ApiError {
     fn from(error: sqlx::Error) -> Self {
@@ -136,6 +123,9 @@ impl IntoResponse for ApiError {
             .into_response()
     }
 }
+
+#[cfg(test)]
+use serde_json::Value;
 
 #[cfg(test)]
 #[path = "tests/error.rs"]

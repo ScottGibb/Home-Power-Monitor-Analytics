@@ -83,10 +83,29 @@ connect to `http://127.0.0.1:8081/mcp` and discover tool input schemas through
 `tools/list`.
 
 For remote MCP access, set `HTTP_MCP_ALLOWED_HOSTS` to the comma-separated
-hostnames or `host:port` values clients use. The default accepts loopback hosts;
-requests with a browser `Origin` header are rejected. REST and MCP have no
-built-in authentication, so remote access needs a trusted network or an
-authenticated reverse proxy.
+server hostnames or `host:port` values clients use. This validates the request's
+Host header, not the client's IP address: allowing PiHall lets any LAN client
+connect using that name. The default accepts loopback hosts.
+
+For deployment alongside the monitor on PiHall, use a separate analytics port:
+
+```dotenv
+HTTP_BIND_ADDRESS=0.0.0.0
+HTTP_PORT=4000
+HTTP_MCP_ALLOWED_HOSTS=localhost,127.0.0.1,pihall,pihall:4000,pihall.local,pihall.local:4000
+MONITOR_BASE_URL=http://127.0.0.1:8080
+```
+
+Clients can then connect to `http://pihall:4000/mcp` or
+`http://pihall.local:4000/mcp`, depending on local name resolution. If clients
+connect by PiHall's LAN IP address, also add that address and `address:4000` to
+`HTTP_MCP_ALLOWED_HOSTS`. For Docker, publish `4000:4000` for LAN access and set
+`MONITOR_BASE_URL` to an address reachable from the analytics container.
+
+Requests with a browser `Origin` header are rejected. REST and MCP have no
+built-in authentication. Binding to `0.0.0.0` listens on every IPv4 interface;
+restrict access to the trusted LAN using the host firewall and avoid router
+port forwarding. The allowed-host list does not enforce a LAN subnet boundary.
 
 ### Docker development
 

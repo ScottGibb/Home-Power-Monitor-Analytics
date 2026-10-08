@@ -1,13 +1,18 @@
-use axum::{Router, routing::get};
+use axum::Router;
 use tower_http::{add_extension::AddExtensionLayer, trace::TraceLayer};
 
 use crate::{database::DataBaseClient, http::types::HttpConfig};
 mod cost;
+mod endpoints;
 mod energy;
 mod error;
 mod get;
+mod mcp;
 mod relay;
 pub mod types;
+
+// Preserve the existing public request-module path.
+pub use types::requests;
 
 use self::error::ApiError;
 
@@ -21,32 +26,14 @@ fn app_router(
     relay: relay::MonitorRelay,
     max_buckets: std::num::NonZeroU32,
 ) -> Router {
-    Router::new()
-        .merge(relay::router(relay))
-        .route("/version", get(get::version))
-        .route("/ready", get(get::ready))
-        .route("/health", get(get::health))
-        .route("/devices", get(get::all_devices))
-        .route("/devices/{id}", get(get::device))
-        .route("/devices/{id}/coverage", get(get::coverage))
-        .route("/devices/{id}/gaps", get(get::gaps))
-        .route("/devices/{id}/energy", get(get::energy_for_period))
-        .route("/devices/{id}/readings/latest", get(get::latest_reading))
-        .route("/devices/{id}/readings", get(get::readings))
-        .route("/devices/{id}/power/summary", get(get::power_summary))
-        .route("/devices/{id}/power/series", get(get::power_series))
-        .route("/devices/{id}/energy/series", get(energy::series))
-        .route("/devices/{id}/energy/daily", get(energy::daily))
-        .route("/devices/{id}/energy/monthly", get(energy::monthly))
-        .route("/devices/{id}/energy/yearly", get(energy::yearly))
-        .route("/devices/{id}/energy/lifetime", get(energy::lifetime))
-        .route("/devices/{id}/energy/compare", get(energy::compare))
-        .route("/devices/{id}/cost", get(cost::for_period))
+    let rest = endpoints::router(relay)
         .fallback(not_found)
         .method_not_allowed_fallback(method_not_allowed)
         .layer(AddExtensionLayer::new(pool))
         .layer(AddExtensionLayer::new(max_buckets))
-        .layer(TraceLayer::new_for_http())
+        .layer(TraceLayer::new_for_http());
+    let mcp = mcp::router(rest.clone());
+    rest.merge(mcp)
 }
 
 async fn not_found() -> ApiError {

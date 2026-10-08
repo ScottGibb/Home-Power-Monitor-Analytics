@@ -1,6 +1,7 @@
 pub mod database;
 pub mod http;
-pub mod models;
+// Preserve the existing public database-model path.
+pub use database::types as models;
 use tracing::{info, warn};
 use tracing_subscriber::EnvFilter;
 

@@ -5,70 +5,15 @@ use axum::{
         rejection::{PathRejection, QueryRejection},
     },
 };
-use chrono::{DateTime, TimeDelta, Utc};
 use rust_decimal::{Decimal, RoundingStrategy, prelude::FromPrimitive};
-use serde::{Deserialize, Serialize};
 
 use super::{
     energy,
     error::{ApiError, ApiResult},
     get,
-    types::EnergyAnalyticsResponse,
+    types::{CostQuery, CostResponse, EnergyAnalyticsResponse},
 };
 use crate::database::DataBaseClient;
-
-fn default_max_gap() -> u64 {
-    60
-}
-
-#[derive(Debug, Deserialize)]
-pub struct CostQuery {
-    pub start_time: DateTime<Utc>,
-    pub end_time: DateTime<Utc>,
-    pub tariff_gbp_per_kwh: Decimal,
-    pub standing_charge_gbp_per_day: Decimal,
-    #[serde(default = "default_max_gap")]
-    pub max_gap_seconds: u64,
-}
-
-impl CostQuery {
-    fn validate(&self) -> ApiResult<()> {
-        if self.start_time >= self.end_time || self.max_gap_seconds == 0 {
-            return Err(ApiError::InvalidRequest(
-                "start_time must be before end_time and max_gap_seconds must be positive".into(),
-            ));
-        }
-        if self.tariff_gbp_per_kwh < Decimal::ZERO
-            || self.standing_charge_gbp_per_day < Decimal::ZERO
-        {
-            return Err(ApiError::InvalidRequest(
-                "tariff_gbp_per_kwh and standing_charge_gbp_per_day must be nonnegative".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    fn chargeable_days(&self) -> ApiResult<i64> {
-        self.validate()?;
-        let last_included = self
-            .end_time
-            .checked_sub_signed(TimeDelta::nanoseconds(1))
-            .ok_or_else(|| ApiError::InvalidRequest("period is out of range".into()))?;
-        Ok((last_included.date_naive() - self.start_time.date_naive()).num_days() + 1)
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct CostResponse {
-    pub currency: String,
-    pub tariff_gbp_per_kwh: Decimal,
-    pub standing_charge_gbp_per_day: Decimal,
-    pub chargeable_days: i64,
-    pub consumption_charge_gbp: Option<String>,
-    pub standing_charge_gbp: String,
-    pub total_cost_gbp: Option<String>,
-    pub energy: EnergyAnalyticsResponse,
-}
 
 fn overflow() -> ApiError {
     ApiError::InvalidRequest("cost calculation exceeds the supported numeric range".into())

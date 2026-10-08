@@ -6,109 +6,17 @@ use axum::{
     },
 };
 use chrono::{DateTime, Days, NaiveDate, Utc};
-use serde::{Deserialize, Serialize};
 
 use super::{
     error::{ApiError, ApiResult},
     get,
+    types::{
+        CompareEnergyQuery, DailyEnergyQuery, EnergyAnalyticsResponse, EnergyCompareResponse,
+        EnergyComparison, EnergySeriesQuery, LifetimeEnergyQuery, MonthlyEnergyQuery,
+        YearlyEnergyQuery,
+    },
 };
-use crate::database::DataBaseClient;
-
-fn default_max_gap() -> u64 {
-    60
-}
-
-#[derive(Debug, Deserialize)]
-pub struct EnergySeriesQuery {
-    pub start_time: DateTime<Utc>,
-    pub end_time: DateTime<Utc>,
-    pub bucket_seconds: u32,
-    #[serde(default = "default_max_gap")]
-    pub max_gap_seconds: u64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct DailyEnergyQuery {
-    pub date: NaiveDate,
-    #[serde(default = "default_max_gap")]
-    pub max_gap_seconds: u64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct MonthlyEnergyQuery {
-    pub year: i32,
-    pub month: u32,
-    #[serde(default = "default_max_gap")]
-    pub max_gap_seconds: u64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct YearlyEnergyQuery {
-    pub year: i32,
-    #[serde(default = "default_max_gap")]
-    pub max_gap_seconds: u64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct LifetimeEnergyQuery {
-    #[serde(default = "default_max_gap")]
-    pub max_gap_seconds: u64,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum EnergyComparison {
-    PreviousPeriod,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct CompareEnergyQuery {
-    pub start_time: DateTime<Utc>,
-    pub end_time: DateTime<Utc>,
-    pub comparison: EnergyComparison,
-    #[serde(default = "default_max_gap")]
-    pub max_gap_seconds: u64,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct EnergyAnalyticsResponse {
-    pub start_time: Option<DateTime<Utc>>,
-    pub end_time: Option<DateTime<Utc>>,
-    pub energy_wh: Option<f64>,
-    pub sample_count: i64,
-    pub coverage_start: Option<DateTime<Utc>>,
-    pub coverage_end: Option<DateTime<Utc>>,
-    pub covered_seconds: f64,
-    pub requested_seconds: f64,
-    pub largest_sample_interval_seconds: Option<f64>,
-    pub maximum_gap_seconds: u64,
-    pub has_excessive_gap: bool,
-    pub has_overlapping_samples: bool,
-    pub complete: bool,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct EnergyCompareResponse {
-    pub current: EnergyAnalyticsResponse,
-    pub previous: EnergyAnalyticsResponse,
-    pub difference_wh: Option<f64>,
-    pub percentage_change: Option<f64>,
-}
-
-#[derive(Debug, sqlx::FromRow)]
-struct EnergyRow {
-    start_time: DateTime<Utc>,
-    end_time: DateTime<Utc>,
-    energy_wh: Option<f64>,
-    sample_count: i64,
-    coverage_start: Option<DateTime<Utc>>,
-    coverage_end: Option<DateTime<Utc>>,
-    covered_seconds: f64,
-    requested_seconds: f64,
-    largest_sample_interval_seconds: Option<f64>,
-    has_excessive_gap: bool,
-    has_overlapping_samples: bool,
-}
+use crate::database::{DataBaseClient, types::EnergyRow};
 
 impl EnergyRow {
     fn response(self, maximum_gap_seconds: u64) -> EnergyAnalyticsResponse {

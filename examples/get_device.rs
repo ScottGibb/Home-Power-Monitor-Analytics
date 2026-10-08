@@ -1,4 +1,4 @@
-use home_power_monitor_analytics::{http, load_env, models::Device};
+use home_power_monitor_analytics::{database::types::Device, http, load_env};
 use reqwest::Client;
 
 #[tokio::main]

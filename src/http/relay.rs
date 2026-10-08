@@ -5,7 +5,6 @@ use axum::{
     extract::{OriginalUri, State},
     http::{HeaderMap, header::CONTENT_TYPE},
     response::{IntoResponse, Response},
-    routing::get,
 };
 
 use super::error::{ApiError, ApiResult};
@@ -49,15 +48,7 @@ impl MonitorRelay {
 }
 
 pub(super) fn router(relay: MonitorRelay) -> Router {
-    Router::new()
-        .route("/api/v1/power/instant", get(forward))
-        .route("/api/v1/power/average", get(forward))
-        .route("/api/v1/energy/today", get(forward))
-        .route("/api/v1/energy/lifetime", get(forward))
-        .route("/api/v1/cost/today", get(forward))
-        .route("/api/v1/display", get(forward))
-        .route("/api/v1/version", get(forward))
-        .with_state(relay)
+    super::endpoints::relay_routes(relay)
 }
 
 fn upstream_error(error: reqwest::Error) -> ApiError {
@@ -68,12 +59,12 @@ fn upstream_error(error: reqwest::Error) -> ApiError {
     }
 }
 
-async fn forward(
+pub(super) async fn forward(
     State(relay): State<MonitorRelay>,
     OriginalUri(uri): OriginalUri,
 ) -> ApiResult<Response> {
     let base = relay.base_url.as_ref().ok_or(ApiError::RelayUnavailable)?;
-    let path = if uri.path() == "/api/v1/version" {
+    let path = if uri.path() == super::endpoints::paths::MONITOR_VERSION {
         "version"
     } else {
         uri.path().trim_start_matches('/')

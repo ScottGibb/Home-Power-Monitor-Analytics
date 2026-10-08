@@ -8,14 +8,56 @@ use axum::{
 
 use super::{
     error::{ApiError, ApiResult},
-    types::{EnergyQueryResult, VersionResponse},
+    types::{
+        EnergyPeriodQuery, EnergyResponse, GapsQuery, HealthResponse, PowerQuery, PowerSeriesQuery,
+        ReadingsQuery, VersionResponse,
+    },
 };
 use crate::{
-    database::DataBaseClient,
-    http::types::{EnergyPeriodQuery, EnergyResponse, HealthResponse},
+    database::{
+        DataBaseClient,
+        types::{
+            CoverageResponse, Device, EnergyQueryResult, GapResponse, PowerBucketResponse,
+            PowerSummaryResponse, ReadingResponse,
+        },
+    },
     metadata,
-    models::Device,
 };
+
+impl EnergyQueryResult {
+    pub(super) fn validate(
+        &self,
+        device_id: i64,
+        period: &EnergyPeriodQuery,
+    ) -> Result<(), ApiError> {
+        if !self.device_exists {
+            return Err(ApiError::DeviceNotFound(device_id));
+        }
+
+        if self.sample_count == 0 {
+            return Err(ApiError::IncompleteData {
+                message: "No energy data is available for the requested timeframe".to_string(),
+                largest_gap_seconds: None,
+                maximum_gap_seconds: period.max_gap_seconds.as_secs_f64(),
+            });
+        }
+
+        let incomplete_coverage = self
+            .coverage_start
+            .is_none_or(|start| start > period.start_time)
+            || self.coverage_end.is_none_or(|end| end < period.end_time);
+
+        if incomplete_coverage || self.has_excessive_gap {
+            return Err(ApiError::IncompleteData {
+                message: "Energy data is missing for part of the requested timeframe".to_string(),
+                largest_gap_seconds: Some(self.largest_gap_seconds),
+                maximum_gap_seconds: period.max_gap_seconds.as_secs_f64(),
+            });
+        }
+
+        Ok(())
+    }
+}
 
 pub async fn version() -> Json<VersionResponse> {
     Json(VersionResponse {
@@ -102,114 +144,106 @@ pub async fn health(Extension(pool): Extension<DataBaseClient>) -> ApiResult<Jso
 pub async fn coverage(
     path: Result<Path<i64>, PathRejection>,
     Extension(pool): Extension<DataBaseClient>,
-) -> ApiResult<Json<super::types::CoverageResponse>> {
+) -> ApiResult<Json<CoverageResponse>> {
     let Path(id) = path?;
     let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
-    let result = sqlx::query_as::<_, super::types::CoverageResponse>(include_str!(
-        "../queries/get_coverage.sql"
-    ))
-    .bind(id)
-    .fetch_one(&pool)
-    .await?;
+    let result = sqlx::query_as::<_, CoverageResponse>(include_str!("../queries/get_coverage.sql"))
+        .bind(id)
+        .fetch_one(&pool)
+        .await?;
     Ok(Json(result))
 }
 
 pub async fn gaps(
     path: Result<Path<i64>, PathRejection>,
-    query: Result<Query<super::types::GapsQuery>, QueryRejection>,
+    query: Result<Query<GapsQuery>, QueryRejection>,
     Extension(pool): Extension<DataBaseClient>,
-) -> ApiResult<Json<Vec<super::types::GapResponse>>> {
+) -> ApiResult<Json<Vec<GapResponse>>> {
     let Path(id) = path?;
     let Query(period) = query?;
     period.validate()?;
     let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
-    let result =
-        sqlx::query_as::<_, super::types::GapResponse>(include_str!("../queries/get_gaps.sql"))
-            .bind(id)
-            .bind(period.start_time)
-            .bind(period.end_time)
-            .bind(period.minimum_gap_seconds)
-            .fetch_all(&pool)
-            .await?;
+    let result = sqlx::query_as::<_, GapResponse>(include_str!("../queries/get_gaps.sql"))
+        .bind(id)
+        .bind(period.start_time)
+        .bind(period.end_time)
+        .bind(period.minimum_gap_seconds)
+        .fetch_all(&pool)
+        .await?;
     Ok(Json(result))
 }
 
 pub async fn latest_reading(
     path: Result<Path<i64>, PathRejection>,
     Extension(pool): Extension<DataBaseClient>,
-) -> ApiResult<Json<Option<super::types::ReadingResponse>>> {
+) -> ApiResult<Json<Option<ReadingResponse>>> {
     let Path(id) = path?;
     let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
-    let result = sqlx::query_as::<_, super::types::ReadingResponse>(include_str!(
-        "../queries/get_latest_reading.sql"
-    ))
-    .bind(id)
-    .fetch_optional(&pool)
-    .await?;
+    let result =
+        sqlx::query_as::<_, ReadingResponse>(include_str!("../queries/get_latest_reading.sql"))
+            .bind(id)
+            .fetch_optional(&pool)
+            .await?;
     Ok(Json(result))
 }
 
 pub async fn readings(
     path: Result<Path<i64>, PathRejection>,
-    query: Result<Query<super::types::ReadingsQuery>, QueryRejection>,
+    query: Result<Query<ReadingsQuery>, QueryRejection>,
     Extension(pool): Extension<DataBaseClient>,
-) -> ApiResult<Json<Vec<super::types::ReadingResponse>>> {
+) -> ApiResult<Json<Vec<ReadingResponse>>> {
     let Path(id) = path?;
     let Query(period) = query?;
     period.validate()?;
     let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
-    let result = sqlx::query_as::<_, super::types::ReadingResponse>(include_str!(
-        "../queries/get_readings.sql"
-    ))
-    .bind(id)
-    .bind(period.start_time)
-    .bind(period.end_time)
-    .bind(period.limit)
-    .bind(period.offset)
-    .fetch_all(&pool)
-    .await?;
+    let result = sqlx::query_as::<_, ReadingResponse>(include_str!("../queries/get_readings.sql"))
+        .bind(id)
+        .bind(period.start_time)
+        .bind(period.end_time)
+        .bind(period.limit)
+        .bind(period.offset)
+        .fetch_all(&pool)
+        .await?;
     Ok(Json(result))
 }
 
 pub async fn power_summary(
     path: Result<Path<i64>, PathRejection>,
-    query: Result<Query<super::types::PowerQuery>, QueryRejection>,
+    query: Result<Query<PowerQuery>, QueryRejection>,
     Extension(pool): Extension<DataBaseClient>,
-) -> ApiResult<Json<super::types::PowerSummaryResponse>> {
+) -> ApiResult<Json<PowerSummaryResponse>> {
     let Path(id) = path?;
     let Query(period) = query?;
     period.validate()?;
     let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
-    let result = sqlx::query_as::<_, super::types::PowerSummaryResponse>(include_str!(
-        "../queries/get_power_summary.sql"
-    ))
-    .bind(id)
-    .bind(period.start_time)
-    .bind(period.end_time)
-    .fetch_one(&pool)
-    .await?;
+    let result =
+        sqlx::query_as::<_, PowerSummaryResponse>(include_str!("../queries/get_power_summary.sql"))
+            .bind(id)
+            .bind(period.start_time)
+            .bind(period.end_time)
+            .fetch_one(&pool)
+            .await?;
     Ok(Json(result))
 }
 
 pub async fn power_series(
     path: Result<Path<i64>, PathRejection>,
-    query: Result<Query<super::types::PowerSeriesQuery>, QueryRejection>,
+    query: Result<Query<PowerSeriesQuery>, QueryRejection>,
     Extension(pool): Extension<DataBaseClient>,
     Extension(max_buckets): Extension<std::num::NonZeroU32>,
-) -> ApiResult<Json<Vec<super::types::PowerBucketResponse>>> {
+) -> ApiResult<Json<Vec<PowerBucketResponse>>> {
     let Path(id) = path?;
     let Query(period) = query?;
     period.validate(max_buckets)?;
     let _ = device(Ok(Path(id)), Extension(pool.clone())).await?;
-    let result = sqlx::query_as::<_, super::types::PowerBucketResponse>(include_str!(
-        "../queries/get_power_series.sql"
-    ))
-    .bind(id)
-    .bind(period.start_time)
-    .bind(period.end_time)
-    .bind(period.bucket_seconds as f64)
-    .fetch_all(&pool)
-    .await?;
+    let result =
+        sqlx::query_as::<_, PowerBucketResponse>(include_str!("../queries/get_power_series.sql"))
+            .bind(id)
+            .bind(period.start_time)
+            .bind(period.end_time)
+            .bind(period.bucket_seconds as f64)
+            .fetch_all(&pool)
+            .await?;
     Ok(Json(result))
 }
 
