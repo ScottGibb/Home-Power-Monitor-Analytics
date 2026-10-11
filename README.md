@@ -1,81 +1,174 @@
 # Home Power Monitor Analytics
 
-An HTTP analytics API for querying devices, power readings, energy usage, and
-data quality from the Home Power Monitor PostgreSQL database.
+A Rust service for exploring devices, power readings, energy usage, data quality,
+and costs from the Home Power Monitor PostgreSQL database. It exposes a REST API
+and MCP tools through the same HTTP server. An optional read-only relay retrieves
+live readings and display state from the monitor service.
 
-## API roadmap
+Stored analytics include coverage and gap information. Energy values use Wh,
+power uses W, and calendar periods use UTC. Cost calculations accept a supplied
+flat tariff and standing charge; incomplete readings remain identifiable in the
+results. Runnable requests are available in [examples](examples/), including an
+[MCP analysis prompt](examples/mcp-agent-prompt.md).
 
-### Available endpoints
+## Architecture
 
-- [x] `GET /version`
-- [x] `GET /devices`
-- [x] `GET /devices/{device_id}`
-- [x] `GET /devices/{device_id}/energy?start_time=&end_time=&max_gap_seconds=`
-
-## Error responses
-
-All API errors use a shared JSON envelope with a stable machine-readable code:
-
-```json
-{
-  "error": {
-    "code": "device_not_found",
-    "message": "Device with ID 42 was not found",
-    "details": {
-      "device_id": 42
-    }
-  }
-}
+```mermaid
+flowchart LR
+    client["REST client"] --> rest
+    agent["MCP client"] --> mcp
+    subgraph analytics["Home Power Monitor Analytics · one Axum server"]
+        mcp["MCP transport /mcp"] --> rest["REST routes and shared handlers"]
+        rest --> queries["SQL queries and analytics"]
+        rest --> relay["Read-only monitor relay"]
+    end
+    queries --> db[("PostgreSQL")]
+    relay --> monitor["Home Power Monitor HTTP service"]
+    monitor -->|"Owns schema migrations and stores readings"| db
 ```
 
-The `details` field is omitted when an error has no additional structured
-information. Internal database errors are logged by the server and are not
-included in responses.
+REST routes are registered in `src/http/endpoints.rs`. MCP tools in
+`src/http/mcp/` invoke those routes in-process, sharing request validation and
+schemas from `src/http/types/`. Database configuration and models live in
+`src/database/types/`, and SQL queries in `src/queries/`.
 
-### Data quality and coverage
+The monitor repository owns database migrations under `src/migrations/`.
+Analytics requires a compatible monitor database to run and does not create or
+migrate it. Relay requests use `MONITOR_BASE_URL`; leaving it unset disables the
+relay while stored analytics remain available.
 
-- [x] Add `GET /health` to confirm the API process is running.
-- [x] Add `GET /ready` to confirm the database is reachable.
-- [ ] Add `GET /devices/{device_id}/coverage` to return the earliest and latest
-      available readings.
-- [ ] Add
-      `GET /devices/{device_id}/gaps?start_time=&end_time=&minimum_gap_seconds=`
-      to list missing-data periods.
-- [x] Return structured JSON errors for invalid requests and incomplete data.
-- [x] Return `404 Not Found` when an energy request references an unknown
-      device.
+## Environment setup
 
-### Power readings
+### Development tools
 
-- [ ] Add `GET /devices/{device_id}/readings/latest` for the latest voltage,
-      current, power factor, and active power reading.
-- [ ] Add `GET /devices/{device_id}/readings?start_time=&end_time=` for raw
-      readings over a period.
-- [ ] Add pagination or a maximum result limit to raw-reading endpoints.
-- [ ] Add `GET /devices/{device_id}/power/summary?start_time=&end_time=` for
-      minimum, maximum, and average power.
-- [ ] Add
-      `GET /devices/{device_id}/power/series?start_time=&end_time=&bucket_seconds=`
-      for graph-ready power data.
+The Nix development shell supplies Rust 1.97.1, Cargo, rustfmt, Clippy, SQLx CLI,
+and native build dependencies:
 
-### Energy analytics
+```sh
+nix develop
+```
 
-- [ ] Add
-      `GET /devices/{device_id}/energy/series?start_time=&end_time=&bucket_seconds=`
-      for graph-ready energy totals.
-- [ ] Add `GET /devices/{device_id}/energy/daily?date=`.
-- [ ] Add `GET /devices/{device_id}/energy/monthly?year=&month=`.
-- [ ] Add `GET /devices/{device_id}/energy/yearly?year=`.
-- [ ] Add `GET /devices/{device_id}/energy/lifetime`.
-- [ ] Add
-      `GET /devices/{device_id}/energy/compare?start_time=&end_time=&comparison=`
-      to compare usage with a preceding period.
-- [ ] Include coverage and data-quality information in analytics responses.
+### Configuration
 
-### Cost analytics
+Use the `.env` file in the repository root to configure the service.
 
-- [ ] Define how tariffs and standing charges are supplied to the analytics
-      API.
-- [ ] Add `GET /devices/{device_id}/cost?start_time=&end_time=`.
-- [ ] Keep standing charges separate from consumption charges.
-- [ ] Add time-of-use tariff support if required.
+`SQLX_OFFLINE=true` allows compilation using the committed `.sqlx/` metadata
+without a database connection. Running the service still requires PostgreSQL.
+For SQLx macro changes, refresh metadata against a compatible development schema
+using `DATABASE_URL=... SQLX_OFFLINE=false cargo sqlx prepare`.
+
+To enable live readings, optionally set `MONITOR_BASE_URL` to the monitor's HTTP
+base URL, for example `http://127.0.0.1:8080`. Use a different port for analytics
+when both services run on the same host.
+
+### Build and run
+
+From the repository root, with the development environment and configuration set:
+
+```sh
+cargo build --locked --all-targets --all-features
+cargo run --locked
+```
+
+In another terminal, check the service using the configured analytics port:
+
+```sh
+curl http://127.0.0.1:8081/health
+curl http://127.0.0.1:8081/ready
+curl http://127.0.0.1:8081/devices
+```
+
+`/health` checks the process; `/ready` checks database access. An MCP client can
+connect to `http://127.0.0.1:8081/mcp` and discover tool input schemas through
+`tools/list`.
+
+For remote MCP access, set `HTTP_MCP_ALLOWED_HOSTS` to the comma-separated
+hostnames or `host:port` values clients use. The default accepts loopback hosts;
+requests with a browser `Origin` header are rejected. REST and MCP have no
+built-in authentication, so remote access needs a trusted network or an
+authenticated reverse proxy.
+
+### Docker development
+
+The `dev` image contains the Rust toolchain and build dependencies. It stays
+running so commands can be executed inside it:
+
+```sh
+docker build --target dev -t home-power-monitor-analytics:dev .
+docker run -d --name analytics-dev --env-file .env \
+  -e HTTP_BIND_ADDRESS=0.0.0.0 -e HTTP_PORT=8081 \
+  -p 127.0.0.1:8081:8081 home-power-monitor-analytics:dev
+docker exec analytics-dev cargo build --locked --all-features
+docker exec -it analytics-dev cargo run --locked --all-features
+```
+
+Inside Docker, use database and monitor addresses reachable from the container.
+On Docker Desktop, `host.docker.internal` reaches the host; `127.0.0.1` refers to
+the container itself. The image excludes `.env`, so pass it with `--env-file`.
+For host editing, add `--mount type=bind,src="$PWD",dst=/app` and
+`--mount type=volume,src=analytics-dev-target,dst=/app/target` to `docker run`.
+
+### Tests
+
+The standard checks compile examples and run tests without a database:
+
+```sh
+cargo fmt --check
+SQLX_OFFLINE=true cargo clippy --locked --all-targets --all-features -- -D warnings
+SQLX_OFFLINE=true cargo test --locked --all-targets --all-features
+```
+
+### Disposable PostgreSQL fixture tests
+
+The standard test command skips the PostgreSQL fixtures. To run them, start a
+temporary database in one terminal:
+
+```sh
+docker run --rm --name analytics-fixtures \
+  --publish 127.0.0.1:55432:5432 \
+  --mount type=tmpfs,destination=/var/lib/postgresql/data \
+  --env POSTGRES_USER=postgres --env POSTGRES_PASSWORD=postgres \
+  --env POSTGRES_DB=analytics_test postgres:17-alpine
+```
+
+Once PostgreSQL reports it is ready, run from the repository root in another
+terminal. Explicit connection fields override the local `.env`:
+
+```sh
+DATABASE_IP_ADDRESS=127.0.0.1 DATABASE_PORT=55432 \
+DATABASE_NAME=analytics_test DATABASE_USERNAME=postgres DATABASE_PASSWORD=postgres \
+SQLX_OFFLINE=true cargo test --locked --lib --all-features -- --ignored
+```
+
+Stop the container with Ctrl-C after testing, including after a failure. `--rm`
+removes it, and database data uses temporary memory. If port 55432 is occupied,
+choose another loopback port and set `DATABASE_PORT` to match. The fixtures create
+temporary tables, not the full monitor schema needed for running the service or
+regenerating SQLx metadata. CI provisions its own PostgreSQL test instance.
+
+### Raspberry Pi builds
+
+For native binaries, install Docker and `cross` (`cargo install cross --locked`)
+and select the target matching the Pi operating system:
+
+```sh
+cross build --locked --release --all-features --target aarch64-unknown-linux-gnu
+cross build --locked --release --all-features --target armv7-unknown-linux-gnueabihf
+```
+
+Use ARM64 for a 64-bit OS or ARMv7 for a 32-bit OS. Binaries are written to
+`target/<target>/release/home_power_monitor_analytics` and require compatible
+glibc and OpenSSL runtimes. `Cross.toml` supplies cross-build dependencies.
+
+For a production image with its runtime libraries bundled, choose `linux/arm64`
+or `linux/arm/v7`:
+
+```sh
+docker buildx build --platform linux/arm64 --target prod --load \
+  -t home-power-monitor-analytics:local .
+```
+
+The production image runs the API as a non-root user. Supply runtime configuration
+with `--env-file` and publish the configured HTTP port. CI also builds both Pi
+architectures and produces image archives and checksums as workflow artifacts;
+releases attach those archives to the release tag.
