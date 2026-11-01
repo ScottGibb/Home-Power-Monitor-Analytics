@@ -1,5 +1,5 @@
 # Development uses the requested platform's native Rust toolchain.
-FROM rust:1.97.1-bookworm AS dev
+FROM rust:1.99.1-bookworm AS dev
 RUN apt-get update && apt-get install --no-install-recommends -y \
     cmake pkg-config libssl-dev git ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
@@ -13,7 +13,7 @@ EXPOSE 8080
 CMD ["sleep", "infinity"]
 
 # Production cross-compiles on the build host for the selected Pi architecture.
-FROM --platform=$BUILDPLATFORM rust:1.97.1-bookworm AS builder
+FROM --platform=$BUILDPLATFORM rust:1.99.1-bookworm AS builder
 ARG TARGETARCH
 ARG TARGETVARIANT
 
