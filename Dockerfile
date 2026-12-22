@@ -1,7 +1,7 @@
 # Development uses the requested platform's native Rust toolchain.
 FROM rust:1.99.1-bookworm AS dev
 RUN apt-get update && apt-get install --no-install-recommends -y \
-    cmake pkg-config libssl-dev git ca-certificates \
+    cmake=3.25.* pkg-config=1.8.* libssl-dev=3.0.* git=1:2.39.* ca-certificates=20250419* \
     && rm -rf /var/lib/apt/lists/* \
     && rustup component add rustfmt clippy
 WORKDIR /app
@@ -18,8 +18,9 @@ ARG TARGETARCH
 ARG TARGETVARIANT
 
 RUN apt-get update && apt-get install --no-install-recommends -y \
-    cmake pkg-config libssl-dev gcc-aarch64-linux-gnu gcc-arm-linux-gnueabihf \
-    libc6-dev-arm64-cross libc6-dev-armhf-cross \
+    cmake=3.25.* pkg-config=1.8.* libssl-dev=3.0.* \
+    gcc-aarch64-linux-gnu=4:12.* gcc-arm-linux-gnueabihf=4:12.* \
+    libc6-dev-arm64-cross=2.36-* libc6-dev-armhf-cross=2.36-* \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY Cargo.toml Cargo.lock build.rs ./
@@ -40,11 +41,11 @@ RUN case "${TARGETARCH}/${TARGETVARIANT}" in \
 
 FROM debian:bookworm-slim AS prod
 RUN apt-get update && apt-get install --no-install-recommends -y \
-    ca-certificates libssl3 libgcc-s1 libstdc++6 zlib1g \
+    ca-certificates=20250419* libssl3=3.0.* libgcc-s1=12.* libstdc++6=12.* zlib1g=1:1.2.* \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --create-home analytics
 COPY --from=builder /app/analytics /usr/local/bin/home_power_monitor_analytics
-USER analytics
+USER 10001
 ENV HTTP_BIND_ADDRESS=0.0.0.0 HTTP_PORT=8080
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/home_power_monitor_analytics"]
