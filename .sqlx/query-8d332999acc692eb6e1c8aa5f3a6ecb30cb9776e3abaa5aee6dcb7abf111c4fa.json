@@ -47,22 +47,9 @@
       }
     ],
     "parameters": {
-      "Left": [
-        "Int8",
-        "Timestamptz",
-        "Timestamptz",
-        "Float8"
-      ]
+      "Left": ["Int8", "Timestamptz", "Timestamptz", "Float8"]
     },
-    "nullable": [
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null
-    ]
+    "nullable": [null, null, null, null, null, null, null]
   },
   "hash": "8d332999acc692eb6e1c8aa5f3a6ecb30cb9776e3abaa5aee6dcb7abf111c4fa"
 }

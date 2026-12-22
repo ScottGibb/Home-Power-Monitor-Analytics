@@ -2,7 +2,6 @@
 
 ## 0.1.0 (2026-12-08)
 
-
 ### Features
 
 * add better error handling ([0750f34](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/0750f3466c4a5a201426ab4538fd7f97d6a7f0e6))
@@ -26,7 +25,6 @@
 * expose analytics and live readings through MCP ([772bf71](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/772bf716d9327b39f48de756fdf7523a09f84a19))
 * first commit ([478f5e0](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/478f5e0b7c1ce3acf31eadd9e1bed55e63aa9257))
 * relay live home power monitor readings ([ec725cb](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/ec725cb20d13b096807aaa713a6ace9544eb7054))
-
 
 ### Bug Fixes
 
