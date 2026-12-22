@@ -2,14 +2,12 @@
 
 ## [0.1.1](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/compare/v0.1.0...v0.1.1) (2026-12-22)
 
-
 ### Bug Fixes
 
 * **docker:** pin Bookworm package series and use the analytics UID ([17537ad](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/17537ade3a479e94af6d08339741dfa002d425eb))
 * **nix:** limit flake outputs to platforms supported by pinned Nixpkgs ([69e2d63](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/69e2d639b26df2ad0c88eeef8ad1bff3392acf7d))
 
 ## 0.1.0 (2026-12-08)
-
 
 ### Features
 
@@ -34,7 +32,6 @@
 * expose analytics and live readings through MCP ([772bf71](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/772bf716d9327b39f48de756fdf7523a09f84a19))
 * first commit ([478f5e0](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/478f5e0b7c1ce3acf31eadd9e1bed55e63aa9257))
 * relay live home power monitor readings ([ec725cb](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/ec725cb20d13b096807aaa713a6ace9544eb7054))
-
 
 ### Bug Fixes
 

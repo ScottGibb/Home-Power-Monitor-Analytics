@@ -62,13 +62,7 @@
     "parameters": {
       "Left": []
     },
-    "nullable": [
-      false,
-      false,
-      true,
-      false,
-      false
-    ]
+    "nullable": [false, false, true, false, false]
   },
   "hash": "bf18fee639b0c6860e9b42613eea5a7f284733f8dff93ee71b40f951e5059698"
 }
