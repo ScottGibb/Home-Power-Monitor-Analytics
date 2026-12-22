@@ -30,14 +30,3 @@ updates:
     commit-message:
       prefix: chore
       include: scope
-
-  - package-ecosystem: "docker-compose"
-    directories:
-      - "**/**/*"
-      - "**/*"
-      - "/"
-    schedule:
-      interval: "monthly"
-    commit-message:
-      prefix: chore
-      include: scope
