@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/compare/v0.1.0...v0.1.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **docker:** pin Bookworm package series and use the analytics UID ([17537ad](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/17537ade3a479e94af6d08339741dfa002d425eb))
+* **nix:** limit flake outputs to platforms supported by pinned Nixpkgs ([69e2d63](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/69e2d639b26df2ad0c88eeef8ad1bff3392acf7d))
+
 ## 0.1.0 (2026-12-08)
 
 
