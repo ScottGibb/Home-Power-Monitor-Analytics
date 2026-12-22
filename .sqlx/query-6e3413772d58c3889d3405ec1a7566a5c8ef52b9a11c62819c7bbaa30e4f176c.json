@@ -60,17 +60,9 @@
       }
     ],
     "parameters": {
-      "Left": [
-        "Int8"
-      ]
+      "Left": ["Int8"]
     },
-    "nullable": [
-      false,
-      false,
-      true,
-      false,
-      false
-    ]
+    "nullable": [false, false, true, false, false]
   },
   "hash": "6e3413772d58c3889d3405ec1a7566a5c8ef52b9a11c62819c7bbaa30e4f176c"
 }
