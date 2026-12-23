@@ -25,7 +25,7 @@ services:
     command: ["cargo", "run", "--locked", "--all-features"]
 
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     volumes:
       - type: bind
         source: ${MONITOR_MIGRATIONS:?Set the monitor migrations directory}
