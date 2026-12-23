@@ -38,3 +38,11 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+
+  - package-ecosystem: "nix"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: chore
+      include: scope
