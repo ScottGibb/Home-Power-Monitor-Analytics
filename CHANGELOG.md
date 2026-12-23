@@ -2,7 +2,6 @@
 
 ## [0.2.1](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/compare/v0.2.0...v0.2.1) (2026-12-23)
 
-
 ### Bug Fixes
 
 * **deps:** Bump sqlx from 0.9.0 to 0.9.1 ([3e9717b](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/3e9717b2bc501630b33717a859c54ba972206242))
