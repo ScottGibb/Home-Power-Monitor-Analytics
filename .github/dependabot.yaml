@@ -32,10 +32,7 @@ updates:
       include: scope
 
   - package-ecosystem: "docker-compose"
-    directories:
-      - "**/**/*"
-      - "**/*"
-      - "/"
+    directory: "/examples"
     schedule:
       interval: "monthly"
     commit-message:

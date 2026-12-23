@@ -1,0 +1,46 @@
+---
+name: monitor-analytics
+services:
+  analytics:
+    build:
+      context: ..
+      target: dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_IP_ADDRESS: postgres
+      DATABASE_NAME: analytics
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set a disposable database password}
+      DATABASE_PORT: "5432"
+      DATABASE_USERNAME: analytics
+      HTTP_BIND_ADDRESS: 0.0.0.0
+      HTTP_MAX_SERIES_BUCKETS: "10000"
+      HTTP_PORT: "8081"
+      MONITOR_BASE_URL:
+    ports:
+      - target: 8081
+        published: "8081"
+        host_ip: 127.0.0.1
+    command: ["cargo", "run", "--locked", "--all-features"]
+
+  postgres:
+    image: postgres:17-alpine
+    volumes:
+      - type: bind
+        source: ${MONITOR_MIGRATIONS:?Set the monitor migrations directory}
+        target: /docker-entrypoint-initdb.d
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      POSTGRES_DB: analytics
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set a disposable database password}
+      POSTGRES_USER: analytics
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "analytics"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    tmpfs:
+      - /var/lib/postgresql/data
