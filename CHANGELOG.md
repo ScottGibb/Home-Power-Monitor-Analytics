@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.1](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/compare/v0.2.0...v0.2.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** Bump sqlx from 0.9.0 to 0.9.1 ([3e9717b](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/3e9717b2bc501630b33717a859c54ba972206242))
+* **deps:** Bump tokio from 1.54.2 to 1.55.0 ([45cb68c](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/45cb68c02c9c8671ac21936f253a5369b857bc31))
+* **deps:** Bump tracing-subscriber from 0.3.23 to 0.3.24 ([f7b0c02](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/f7b0c02fd67a4e274b7566cac9769b9a29272eb3))
+
 ## [0.2.0](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/compare/v0.1.1...v0.2.0) (2026-12-23)
 
 ### Features
