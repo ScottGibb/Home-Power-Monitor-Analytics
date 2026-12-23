@@ -2,11 +2,9 @@
 
 ## [0.2.0](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/compare/v0.1.1...v0.2.0) (2026-12-23)
 
-
 ### Features
 
 * add local Compose example with upstream PostgreSQL migrations ([e5fe241](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/e5fe241cd52f78f7e554520f719915f5ac3d2698))
-
 
 ### Bug Fixes
 
