@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.0](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/compare/v0.1.1...v0.2.0) (2026-12-23)
+
+
+### Features
+
+* add local Compose example with upstream PostgreSQL migrations ([e5fe241](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/e5fe241cd52f78f7e554520f719915f5ac3d2698))
+
+
+### Bug Fixes
+
+* **deps:** Bump rmcp from 3.5.1 to 3.16.0 ([8159490](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/81594904a7e7bfe300a82848178a3531f67af3ad))
+* **deps:** Bump schemars from 1.2.2 to 1.2.3 ([83d0ff5](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/83d0ff5dcad915de71e0b55765d74fe91a54bbc0))
+* **deps:** Bump tokio from 1.53.1 to 1.54.2 ([3db5673](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/3db5673155f874fc0045b6c85f218cd16c12bf21))
+
 ## [0.1.1](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/compare/v0.1.0...v0.1.1) (2026-12-22)
 
 ### Bug Fixes
