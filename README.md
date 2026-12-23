@@ -78,7 +78,7 @@ curl http://127.0.0.1:8081/ready
 curl http://127.0.0.1:8081/devices
 ```
 
-`/health` checks the process; `/ready` checks database access. An MCP client can
+`/health` queries the devices table and `/ready` checks database access. An MCP client can
 connect to `http://127.0.0.1:8081/mcp` and discover tool input schemas through
 `tools/list`.
 
@@ -126,6 +126,48 @@ On Docker Desktop, `host.docker.internal` reaches the host; `127.0.0.1` refers t
 the container itself. The image excludes `.env`, so pass it with `--env-file`.
 For host editing, add `--mount type=bind,src="$PWD",dst=/app` and
 `--mount type=volume,src=analytics-dev-target,dst=/app/target` to `docker run`.
+
+### Local development with Docker Compose
+
+The [Compose example](examples/compose.yaml) runs Analytics and a disposable
+PostgreSQL 17 database. Use Docker Compose v2 and a Git checkout on a platform
+supported by the native Rust development image (for example, Linux amd64).
+The first build downloads dependencies and the first start compiles Analytics.
+
+From the repository root, point `MONITOR_MIGRATIONS` at the absolute path to
+[the monitor's SQL migrations](https://github.com/ScottGibb/Home-Power-Monitor/tree/main/src/migrations)
+in a trusted Home-Power-Monitor checkout. The PostgreSQL container must be able
+to read the directory and SQL files. It runs them on startup to create the
+schema. Analytics cannot initialize an empty database itself.
+
+```sh
+cd examples
+export MONITOR_MIGRATIONS=/absolute/path/to/Home-Power-Monitor/src/migrations
+export DATABASE_PASSWORD=example-only
+docker compose config --quiet
+docker compose up --build -d
+docker compose logs -f analytics
+```
+
+Use a disposable password. Compose passes it to both services. Analytics uses
+`DATABASE_IP_ADDRESS=postgres` (the Compose service name), `DATABASE_PORT=5432`,
+`DATABASE_NAME=analytics` and `DATABASE_USERNAME=analytics`. PostgreSQL has no
+published host port. Analytics binds to `0.0.0.0:8081` inside its container and
+publishes only on host loopback. The relay is optional. To enable it, export
+`MONITOR_BASE_URL` before startup with a URL reachable from the container,
+such as `http://host.docker.internal:8080` on Docker Desktop.
+
+Once the server is listening, press Ctrl+C to stop following logs. Check
+connectivity and the schema, then remove both containers from the same shell.
+
+```sh
+curl -fsS http://127.0.0.1:8081/ready
+curl -fsS http://127.0.0.1:8081/health
+docker compose down
+```
+
+A fresh schema has no devices, so `devices_available: false` is expected.
+PostgreSQL stores data in memory. Stopping its container discards all test data.
 
 ### Tests
 
