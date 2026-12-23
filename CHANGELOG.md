@@ -2,7 +2,6 @@
 
 ## [0.1.1](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/compare/v0.1.0...v0.1.1) (2026-12-22)
 
-
 ### Bug Fixes
 
 * **docker:** pin Bookworm package series and use the analytics UID ([17537ad](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/17537ade3a479e94af6d08339741dfa002d425eb))
