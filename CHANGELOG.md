@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.2](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/compare/v0.2.1...v0.2.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** Bump serde from 1.0.229 to 1.0.230 ([a5eb9b6](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/a5eb9b64dec309f6d00f05fb205fae8593aac3f7))
+* **deps:** Bump serde_json from 1.0.154 to 1.0.157 ([3b2def8](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/3b2def8a098c59098c4f7db5d7c55d7a7106056e))
+* **deps:** Bump serde_with from 3.22.0 to 3.25.0 ([120ecb7](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/commit/120ecb7561ef1bf4b9237201b397ad8da1ae58b8))
+
 ## [0.2.1](https://github.com/ScottGibb/Home-Power-Monitor-Analytics/compare/v0.2.0...v0.2.1) (2026-12-23)
 
 ### Bug Fixes
